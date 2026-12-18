@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聶隱娘：長安暗影｜線上多人狼人殺</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F2F1EC;
+      background-image:
+        radial-gradient(rgba(0,0,0,0.03) 1px, transparent 0),
+        linear-gradient(135deg, rgba(255,255,255,0.65) 0%, rgba(235,233,226,0.6) 100%);
+      background-size: 24px 24px, 100% 100%;
+      color: #141414;
+    }
+    .paper-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(20, 20, 20, 0.10);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+    }
+    .sage-bg { background-color: #6FB37A; }
+    .sage-text { color: #2F6E3B; }
+    .sage-border { border-color: #6FB37A; }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .role-card-flip {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .role-card-flip:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-[#F2F1EC]/95 backdrop-blur border-b border-black/10">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#141414] text-white font-black text-sm shrink-0">聶</span>
+        <div class="min-w-0">
+          <h1 class="font-black text-base sm:text-lg tracking-tight leading-tight truncate">聶隱娘：長安暗影</h1>
+          <p id="modeBadgeText" class="text-[11px] text-neutral-500 font-medium truncate">本機模擬模式（免設定立即試玩）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnFirebaseModal" class="px-3 py-1.5 rounded-full text-xs font-bold border border-black/15 bg-white hover:bg-neutral-50 transition flex items-center gap-1.5">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="hidden sm:inline">多人連線設定</span>
+          <span class="sm:hidden">連線</span>
+        </button>
+        <button id="btnRulesModal" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#6FB37A] text-[#141414] hover:brightness-95 transition">
+          規則與角色
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-[90%] max-w-md"></div>
+
+  <!-- Main Content -->
+  <main id="appRoot" class="flex-1 max-w-5xl w-full mx-auto px-4 py-5"></main>
+
+  <!-- Firebase Setup Modal -->
+  <div id="firebaseModal" class="fixed inset-0 z-40 bg-black/50 hidden items-center justify-center p-4">
+    <div class="paper-card rounded-2xl max-w-lg w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black">Firebase 免費多人連線設定</h2>
+        <button id="closeFirebaseModal" class="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center font-bold text-neutral-500">✕</button>
+      </div>
+      <p class="text-xs text-neutral-600 leading-relaxed mb-4">
+        只要貼上你的 <strong>Firebase Realtime Database 網址</strong>，就能開啟真正的 9 人手機即時連線！未設定前可先使用「本機模擬模式」完整體驗主持人與所有玩家視角。
+      </p>
+
+      <div class="mb-4">
+        <label class="block text-xs font-bold mb-1.5">Firebase Realtime Database URL</label>
+        <input id="inputFirebaseUrl" type="url" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app"
+          class="w-full px-3 py-2.5 text-sm rounded-xl border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#6FB37A]" />
+        <p class="text-[11px] text-neutral-500 mt-1">※ 不需填寫 API Key，僅需該網址並於 Firebase 規則設為測試模式即可。</p>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-5">
+        <button id="btnSaveFirebase" class="flex-1 py-2.5 px-4 rounded-xl bg-[#141414] text-white text-sm font-bold hover:bg-neutral-800 transition">儲存並啟用多人連線</button>
+        <button id="btnUseLocalMode" class="py-2.5 px-4 rounded-xl border border-black/15 bg-white text-sm font-bold hover:bg-neutral-50 transition">切回本機模擬</button>
+      </div>
+
+      <div class="bg-[#F7F6F2] rounded-xl p-4 border border-black/10 text-xs space-y-2 text-neutral-700 leading-relaxed">
+        <p class="font-bold text-neutral-900 text-sm">3 分鐘免費上線步驟（課堂報告用）：</p>
+        <ol class="list-decimal pl-4 space-y-1.5">
+          <li>前往 <strong>console.firebase.google.com</strong>，用 Google 帳號點「新增專案」。</li>
+          <li>左側選單點 <strong>建構 → Realtime Database → 建立資料庫</strong>（地區選新加坡，安全規則選「<strong>以測試模式啟動</strong>」）。</li>
+          <li>複製頁面上方出現的網址（例如 <code class="bg-white px-1 rounded">https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app</code>）並貼到上方欄位。</li>
+          <li>把這個 HTML 檔上傳到 <strong>GitHub Pages</strong> 或 <strong>Vercel</strong>，主持人開房後點「複製邀請連結」傳到班群，同學就能直接用手機加入！</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules & Roles Modal -->
+  <div id="rulesModal" class="fixed inset-0 z-40 bg-black/50 hidden items-center justify-center p-4">
+    <div class="paper-card rounded-2xl max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-black">角色配置與勝負規則</h2>
+        <button id="closeRulesModal" class="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center font-bold text-neutral-500">✕</button>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3 mb-4">
+        <div class="rounded-xl border border-black/15 overflow-hidden">
+          <div class="bg-[#141414] text-white px-3.5 py-2 text-xs font-bold">魏博方（3 人 · 暗殺與偽裝）</div>
+          <div class="p-3.5 text-xs space-y-2 bg-white">
+            <p><strong>田季安（狼人）：</strong>無特殊技能，白天偽裝帶風向。</p>
+            <p><strong>精精兒（狼人）：</strong>每晚與隊友共同指定淘汰一人。</p>
+            <p><strong>妙手空空兒（隱狼）：</strong>全場限一次避開當晚查驗（回報陳許方），啟動即消耗。</p>
+          </div>
+        </div>
+        <div class="rounded-xl border border-black/15 overflow-hidden">
+          <div class="bg-[#6FB37A] text-[#141414] px-3.5 py-2 text-xs font-bold">陳許方（6 人 · 查驗、守護、用藥與平民）</div>
+          <div class="p-3.5 text-xs space-y-2 bg-white">
+            <p><strong>劉昌裔（預言家）：</strong>每晚查驗一名玩家的陣營。</p>
+            <p><strong>聶隱娘（守衛）：</strong>每晚保護一人免於淘汰（不可連兩晚保同一人）。</p>
+            <p><strong>女尼（女巫）：</strong>全場解藥、毒藥各一次，每晚限用一瓶且不可自救。</p>
+            <p><strong>磨鏡少年、聶鋒、衙將（平民 3 人）：</strong>無技能，靠白天推理投票。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#F7F6F2] rounded-xl p-3.5 border border-black/10 text-xs space-y-1.5 text-neutral-700">
+        <p><strong>夜晚五步驟：</strong>① 魏博互認指定淘汰 → ② 空空兒決定是否避查 → ③ 劉昌裔查驗 → ④ 聶隱娘保護 → ⑤ 女尼決定解藥／毒藥。</p>
+        <p><strong>同守同救規則：</strong>若聶隱娘保護與女尼解藥同時作用於同一人，視為藥性衝突仍出局。</p>
+        <p><strong>勝負條件：</strong>魏博存活人數 ≥ 陳許存活人數則<strong>魏博勝</strong>；全數淘汰 3 名魏博則<strong>陳許勝</strong>。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATIC ROLE DEFINITIONS (Synced 100% with nie_yinniang_werewolf_v2.pptx)
+    // =========================================================================
+    const ROLES = [
+      {
+        id: 'tian', name: '田季安', werewolf: '狼人', faction: 'weibo', factionLabel: '魏博方',
+        tag: '陣營領袖', short: '無特殊技能，白天偽裝帶風向',
+        story: '魏博節度使，因與劉昌裔不合而先後派出多名刺客行刺。'
+      },
+      {
+        id: 'jing', name: '精精兒', werewolf: '狼人', faction: 'weibo', factionLabel: '魏博方',
+        tag: '夜晚刺客', short: '每晚與隊友共同指定淘汰一人',
+        story: '魏帥派出的首波刺客，夜半化作紅白二幡交戰，最終遭隱娘斬殺。'
+      },
+      {
+        id: 'kong', name: '妙手空空兒', werewolf: '隱狼', faction: 'weibo', factionLabel: '魏博方',
+        tag: '奇兵反查', short: '全場限一次避開當晚查驗（回報陳許方）',
+        story: '「人莫能窺其用，鬼莫得躡其蹤」，一擊不中即遠逝千里。'
+      },
+      {
+        id: 'liu', name: '劉昌裔', werewolf: '預言家', faction: 'chenxu', factionLabel: '陳許方',
+        tag: '神算查驗', short: '每晚查驗一名玩家的陣營',
+        story: '陳許節度使，能神算，預知隱娘夫妻騎黑白二驢入城。'
+      },
+      {
+        id: 'nie', name: '聶隱娘', werewolf: '守衛', faction: 'chenxu', factionLabel: '陳許方',
+        tag: '核心守護', short: '每晚保護一人免於淘汰（不可連保同一人）',
+        story: '轉投陳許後全力護主，斬精精兒並以于闐玉化蠛蠓擋下空空兒。'
+      },
+      {
+        id: 'nun', name: '女尼', werewolf: '女巫', faction: 'chenxu', factionLabel: '陳許方',
+        tag: '女巫雙藥', short: '全場解藥與毒藥各一次（不可自救，同晚限一瓶）',
+        story: '十歲帶隱娘習武並賜藥開腦藏匕首，兼具施藥與奪命的雙面特質。'
+      },
+      {
+        id: 'mirror', name: '磨鏡少年', werewolf: '平民', faction: 'chenxu', factionLabel: '陳許方',
+        tag: '普通村民', short: '無特殊技能，靠白天發言推理與投票協助陣營',
+        story: '街頭磨鏡維生的平民青年，隱娘不顧門第自行擇為丈夫。'
+      },
+      {
+        id: 'niefeng', name: '聶鋒', werewolf: '平民', faction: 'chenxu', factionLabel: '陳許方',
+        tag: '普通村民', short: '無特殊技能，靠白天發言推理與投票協助陣營',
+        story: '魏博大將、隱娘生父，得知女兒神通後深感畏懼。'
+      },
+      {
+        id: 'officer', name: '衙將', werewolf: '平民', faction: 'chenxu', factionLabel: '陳許方',
+        tag: '普通村民', short: '無特殊技能，靠白天發言推理與投票協助陣營',
+        story: '奉劉昌裔之命提前在城門迎接隱娘夫妻的陳許部屬。'
+      }
+    ];
+
+    const ROLE_MAP = Object.fromEntries(ROLES.map(r => [r.id, r]));
+
+    const NIGHT_STEPS = [
+      { step: 1, title: '第 1 步：魏博方行動', roleIds: ['tian', 'jing', 'kong'], desc: '魏博方睜眼互認，共同指定今晚的淘汰目標。' },
+      { step: 2, title: '第 2 步：妙手空空兒避查', roleIds: ['kong'], desc: '妙手空空兒決定今晚是否啟動避查技能（全場限一次）。' },
+      { step: 3, title: '第 3 步：劉昌裔查驗', roleIds: ['liu'], desc: '劉昌裔指定一名玩家查驗陣營。' },
+      { step: 4, title: '第 4 步：聶隱娘守護', roleIds: ['nie'], desc: '聶隱娘指定保護一名玩家免於今晚淘汰（不可連兩晚保同一人）。' },
+      { step: 5, title: '第 5 步：女尼用藥', roleIds: ['nun'], desc: '女尼獲知今晚被殺者，決定是否使用解藥（不可自救）或毒藥（同晚限一瓶）。' }
+    ];
+
+    // =========================================================================
+    // 2. APP STATE & PERSISTENCE (Local Simulator + Firebase REST Sync)
+    // =========================================================================
+    const DEFAULT_FIREBASE_URL = 'https://project-4608523012329930221-default-rtdb.asia-southeast1.firebasedatabase.app';
+    let firebaseUrl = DEFAULT_FIREBASE_URL;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlDb = params.get('db');
+      const savedMode = localStorage.getItem('ny_mode');
+      if (urlDb) {
+        firebaseUrl = urlDb.replace(/\/+$/, '');
+        localStorage.setItem('ny_firebase_url', firebaseUrl);
+        localStorage.setItem('ny_mode', 'online');
+      } else if (savedMode === 'local') {
+        firebaseUrl = '';
+      } else {
+        firebaseUrl = (localStorage.getItem('ny_firebase_url') || DEFAULT_FIREBASE_URL).replace(/\/+$/, '');
+      }
+    } catch (e) {}
+
+    let appState = {
+      screen: 'home', // 'home' | 'room'
+      roomCode: '',
+      myRole: 'host', // 'host' | 'player'
+      myPlayerId: '',
+      simViewId: 'host', // Used in Local Simulator mode to switch perspective seamlessly
+      hideRoleCard: true,
+      room: null,
+      pollTimer: null,
+      dayTimerSec: 180,
+      dayTimerRunning: false,
+      dayTimerInterval: null,
+      lastSyncError: ''
+    };
+
+    // =========================================================================
+    // 3. UTILITIES
+    // =========================================================================
+    function showToast(msg, type = 'dark') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-700 text-white' : type === 'success' ? 'bg-[#2F6E3B] text-white' : 'bg-[#141414] text-white';
+      el.className = `${bg} px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg text-center fade-in`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    function genRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已複製到剪貼簿', 'success')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製到剪貼簿', 'success');
+      } catch (e) {
+        showToast('複製失敗，請手動選取複製', 'error');
+      }
+      ta.remove();
+    }
+
+    function updateHeaderBadge() {
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('modeBadgeText');
+      if (firebaseUrl) {
+        dot.className = 'w-2 h-2 rounded-full bg-[#6FB37A]';
+        txt.textContent = 'Firebase 多人即時連線已啟用';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        txt.textContent = '本機模擬模式（免設定立即試玩）';
+      }
+    }
+
+    // =========================================================================
+    // 4. STORAGE / FIREBASE REST ADAPTER
+    // =========================================================================
+    function isOnlineMode() {
+      return Boolean(firebaseUrl);
+    }
+
+    async function saveRoom(roomObj) {
+      appState.room = roomObj;
+      if (isOnlineMode()) {
+        try {
+          const res = await fetch(`${firebaseUrl}/rooms/${roomObj.code}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(roomObj)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          appState.lastSyncError = '';
+        } catch (err) {
+          appState.lastSyncError = 'Firebase 寫入失敗，請確認網址與測試模式權限';
+          showToast(appState.lastSyncError, 'error');
+        }
+      }
+      render();
+    }
+
+    async function fetchRoom(code) {
+      if (!isOnlineMode()) return appState.room && appState.room.code === code ? appState.room : null;
+      try {
+        const res = await fetch(`${firebaseUrl}/rooms/${code}.json`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        appState.lastSyncError = '';
+        return data;
+      } catch (err) {
+        appState.lastSyncError = '無法連線到 Firebase，請檢查網址與網路';
+        return null;
+      }
+    }
+
+    function startPolling() {
+      stopPolling();
+      if (!isOnlineMode() || !appState.roomCode) return;
+      appState.pollTimer = setInterval(async () => {
+        const latest = await fetchRoom(appState.roomCode);
+        if (latest) {
+          const changed = JSON.stringify(latest) !== JSON.stringify(appState.room);
+          if (changed) {
+            appState.room = latest;
+            render();
+          }
+        }
+      }, 1500);
+    }
+
+    function stopPolling() {
+      if (appState.pollTimer) {
+        clearInterval(appState.pollTimer);
+        appState.pollTimer = null;
+      }
+    }
+
+    // =========================================================================
+    // 5. GAME ENGINE LOGIC
+    // =========================================================================
+    function createInitialRoom(code, hostName, prefillBots = false) {
+      const players = [];
+      if (prefillBots) {
+        const demoNames = ['1號 小明', '2號 阿傑', '3號 怡君', '4號 冠宇', '5號 雅婷', '6號 志豪', '7號 佩珊', '8號 宇軒', '9號 詩涵'];
+        demoNames.forEach((n, idx) => {
+          players.push({ id: `p${idx + 1}`, seat: idx + 1, name: n, roleId: null, alive: true });
+        });
+      }
+      return {
+        code,
+        hostName: hostName || '主持人',
+        phase: 'lobby', // 'lobby' | 'night' | 'day' | 'vote' | 'ended'
+        round: 0,
+        nightStep: 1,
+        players,
+        abilities: {
+          kongUsed: false,
+          nunAntidoteUsed: false,
+          nunPoisonUsed: false,
+          lastGuardedId: null
+        },
+        nightActions: {
+          killTargetId: null,
+          kongShieldActive: false,
+          seerTargetId: null,
+          seerResult: null,
+          guardTargetId: null,
+          nunAction: 'none', // 'none' | 'save' | 'poison'
+          nunPoisonTargetId: null
+        },
+        lastNightSummary: '',
+        votes: {},
+        tieCandidates: [],
+        winner: null, // 'weibo' | 'chenxu' | null
+        winReason: '',
+        logs: [`房間 ${code} 已建立，等待 9 位玩家加入。`]
+      };
+    }
+
+    function checkWinCondition(room) {
+      const aliveWeibo = room.players.filter(p => p.alive && ROLE_MAP[p.roleId].faction === 'weibo').length;
+      const aliveChenxu = room.players.filter(p => p.alive && ROLE_MAP[p.roleId].faction === 'chenxu').length;
+      if (aliveWeibo === 0) {
+        room.phase = 'ended';
+        room.winner = 'chenxu';
+        room.winReason = '全數 3 名魏博方玩家皆已出局，陳許方獲勝！';
+        room.logs.unshift(`【遊戲結束】${room.winReason}`);
+        return true;
+      }
+      if (aliveWeibo >= aliveChenxu) {
+        room.phase = 'ended';
+        room.winner = 'weibo';
+        room.winReason = `魏博方存活人數（${aliveWeibo}）已達陳許方存活人數（${aliveChenxu}），魏博方獲勝！`;
+        room.logs.unshift(`【遊戲結束】${room.winReason}`);
+        return true;
+      }
+      return false;
+    }
+
+    async function dealRolesAndStart() {
+      const room = structuredClone(appState.room);
+      if (room.players.length !== 9) {
+        showToast(`目前僅有 ${room.players.length} 位玩家，需要剛好 9 位才能開局`, 'error');
+        return;
+      }
+      const deck = shuffle(ROLES.map(r => r.id));
+      room.players.forEach((p, idx) => {
+        p.roleId = deck[idx];
+        p.alive = true;
+      });
+      room.round = 1;
+      room.phase = 'night';
+      room.nightStep = 1;
+      room.abilities = { kongUsed: false, nunAntidoteUsed: false, nunPoisonUsed: false, lastGuardedId: null };
+      room.nightActions = resetNightActions();
+      room.votes = {};
+      room.tieCandidates = [];
+      room.winner = null;
+      room.winReason = '';
+      room.lastNightSummary = '';
+      room.logs.unshift('【第 1 夜】已隨機發放 9 張角色身分卡，全員閉眼。');
+      await saveRoom(room);
+      showToast('已隨機發牌，進入第 1 夜！', 'success');
+    }
+
+    function resetNightActions() {
+      return {
+        killTargetId: null,
+        kongShieldActive: false,
+        seerTargetId: null,
+        seerResult: null,
+        guardTargetId: null,
+        nunAction: 'none',
+        nunPoisonTargetId: null
+      };
+    }
+
+    async function resolveNight() {
+      const room = structuredClone(appState.room);
+      const na = room.nightActions;
+      const deadIds = new Set();
+      let detailNotes = [];
+
+      // 1. Check WeiBo kill vs Nie Yinniang guard vs Nun antidote
+      if (na.killTargetId) {
+        const guarded = na.guardTargetId === na.killTargetId;
+        const saved = na.nunAction === 'save';
+        if (guarded && saved) {
+          deadIds.add(na.killTargetId);
+          detailNotes.push('觸發「同守同救」衝突，目標仍出局');
+        } else if (guarded || saved) {
+          detailNotes.push(guarded ? '聶隱娘成功守住刀口' : '女尼使用解藥救人成功');
+        } else {
+          deadIds.add(na.killTargetId);
+        }
+      }
+
+      // 2. Check Nun poison
+      if (na.nunAction === 'poison' && na.nunPoisonTargetId) {
+        deadIds.add(na.nunPoisonTargetId);
+        detailNotes.push('女尼施放毒藥');
+      }
+
+      // Update guard memory
+      room.abilities.lastGuardedId = na.guardTargetId || null;
+
+      // Apply deaths
+      const deadNames = [];
+      room.players.forEach(p => {
+        if (deadIds.has(p.id) && p.alive) {
+          p.alive = false;
+          deadNames.push(`${p.seat}號 ${p.name}`);
+        }
+      });
+
+      if (deadNames.length === 0) {
+        room.lastNightSummary = `第 ${room.round} 夜為「平安夜」，無人出局！`;
+      } else {
+        room.lastNightSummary = `第 ${room.round} 夜出局名單：${deadNames.join('、')}（請留 20 秒遺言，不翻牌）。`;
+      }
+
+      room.logs.unshift(`【第 ${room.round} 夜結算】${room.lastNightSummary}` + (detailNotes.length ? `（主持人備忘：${detailNotes.join('；')}）` : ''));
+      room.votes = {};
+      room.tieCandidates = [];
+
+      if (!checkWinCondition(room)) {
+        room.phase = 'day';
+      }
+      await saveRoom(room);
+    }
+
+    async function resolveVoting() {
+      const room = structuredClone(appState.room);
+      const tally = {};
+      Object.values(room.votes || {}).forEach(targetId => {
+        if (targetId && targetId !== 'skip') {
+          tally[targetId] = (tally[targetId] || 0) + 1;
+        }
+      });
+
+      const entries = Object.entries(tally).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        room.logs.unshift(`【第 ${room.round} 天投票】無人得票，今天無人出局。`);
+        goToNextNight(room);
+        await saveRoom(room);
+        return;
+      }
+
+      const topCount = entries[0][1];
+      const topIds = entries.filter(e => e[1] === topCount).map(e => e[0]);
+
+      if (topIds.length > 1) {
+        if (room.tieCandidates && room.tieCandidates.length > 0) {
+          // Second tie -> no one eliminated
+          room.logs.unshift(`【第 ${room.round} 天投票】重投仍平票，今天無人出局。`);
+          room.tieCandidates = [];
+          goToNextNight(room);
+          await saveRoom(room);
+          showToast('重投仍平票，今天無人出局，進入下一夜');
+          return;
+        } else {
+          room.tieCandidates = topIds;
+          room.votes = {};
+          const names = topIds.map(id => {
+            const p = room.players.find(x => x.id === id);
+            return p ? `${p.seat}號 ${p.name}` : id;
+          });
+          room.logs.unshift(`【第 ${room.round} 天平票】${names.join('、')} 各得 ${topCount} 票，請各補發言 30 秒後重投！`);
+          await saveRoom(room);
+          showToast('最高票平手！已清空票數供重投');
+          return;
+        }
+      }
+
+      const elimId = topIds[0];
+      const elimPlayer = room.players.find(p => p.id === elimId);
+      if (elimPlayer) {
+        elimPlayer.alive = false;
+        room.logs.unshift(`【第 ${room.round} 天放逐】${elimPlayer.seat}號 ${elimPlayer.name} 以 ${topCount} 票出局（留 20 秒遺言，不翻牌）。`);
+      }
+      room.tieCandidates = [];
+
+      if (!checkWinCondition(room)) {
+        goToNextNight(room);
+      }
+      await saveRoom(room);
+    }
+
+    function goToNextNight(room) {
+      room.round += 1;
+      room.phase = 'night';
+      room.nightStep = 1;
+      room.nightActions = resetNightActions();
+      room.votes = {};
+      room.logs.unshift(`【第 ${room.round} 夜】天黑請閉眼。`);
+    }
+
+    // =========================================================================
+    // 6. DAY DISCUSSION TIMER
+    // =========================================================================
+    function startDayTimer() {
+      if (appState.dayTimerInterval) clearInterval(appState.dayTimerInterval);
+      appState.dayTimerRunning = true;
+      appState.dayTimerInterval = setInterval(() => {
+        if (appState.dayTimerSec > 0) {
+          appState.dayTimerSec -= 1;
+          const el = document.getElementById('timerDisplay');
+          if (el) el.textContent = formatSec(appState.dayTimerSec);
+        } else {
+          pauseDayTimer();
+          showToast('討論時間結束，準備進入投票！');
+        }
+      }, 1000);
+      render();
+    }
+
+    function pauseDayTimer() {
+      if (appState.dayTimerInterval) clearInterval(appState.dayTimerInterval);
+      appState.dayTimerInterval = null;
+      appState.dayTimerRunning = false;
+      render();
+    }
+
+    function formatSec(s) {
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 7. RENDERING
+    // =========================================================================
+    function render() {
+      updateHeaderBadge();
+      const root = document.getElementById('appRoot');
+      if (appState.screen === 'home' || !appState.room) {
+        root.innerHTML = renderHome();
+        bindHomeEvents();
+      } else {
+        root.innerHTML = renderRoom();
+        bindRoomEvents();
+      }
+    }
+
+    function renderHome() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const prefillRoom = (urlParams.get('room') || '').toUpperCase();
+      return `
+        <div class="max-w-3xl mx-auto fade-in space-y-5">
+          <!-- Hero -->
+          <div class="paper-card rounded-2xl p-6 sm:p-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#6FB37A]/25 text-[#1f5129] text-xs font-bold mb-3">
+              9 人局＋1 主持人 · 完整版女巫規則
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-black tracking-tight mb-2">聶隱娘：長安暗影。</h2>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              支援 <strong>Firebase 即時多人手機連線</strong>（開房給房號、各拿各的身分卡、夜晚自動結算），也內建 <strong>免設定單機模擬模式</strong>，現在就能直接測試整局流程。
+            </p>
+
+            <div class="mt-5 flex flex-wrap gap-3">
+              <button id="btnQuickDemo" class="px-5 py-3 rounded-xl bg-[#141414] text-white text-sm font-bold hover:bg-neutral-800 transition shadow-sm">
+                一鍵啟動 9 人模擬房（立即試玩）
+              </button>
+              <button id="btnOpenFirebaseFromHome" class="px-5 py-3 rounded-xl border border-black/15 bg-white text-sm font-bold hover:bg-neutral-50 transition">
+                ${isOnlineMode() ? '已連線 Firebase（更改設定）' : '設定 Firebase 免費多人連線'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Create / Join Cards -->
+          <div class="grid sm:grid-cols-2 gap-4">
+            <!-- Host Create -->
+            <div class="paper-card rounded-2xl p-5 flex flex-col justify-between">
+              <div>
+                <div class="w-9 h-9 rounded-xl bg-[#141414] text-white flex items-center justify-center font-black text-sm mb-3">主</div>
+                <h3 class="font-black text-base mb-1">我是主持人：建立房間</h3>
+                <p class="text-xs text-neutral-500 mb-4">
+                  建立 4 碼房號並負責發牌、控制夜晚五步驟與投影結算結果。
+                </p>
+                <label class="block text-xs font-bold mb-1">主持人名稱</label>
+                <input id="inputHostName" type="text" value="主持人" maxlength="12"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-black/15 mb-3 focus:outline-none focus:ring-2 focus:ring-[#6FB37A]" />
+              </div>
+              <button id="btnCreateRoom" class="w-full py-2.5 rounded-xl bg-[#6FB37A] text-[#141414] text-sm font-black hover:brightness-95 transition">
+                建立新房間
+              </button>
+            </div>
+
+            <!-- Player Join -->
+            <div class="paper-card rounded-2xl p-5 flex flex-col justify-between">
+              <div>
+                <div class="w-9 h-9 rounded-xl bg-[#6FB37A] text-[#141414] flex items-center justify-center font-black text-sm mb-3">玩</div>
+                <h3 class="font-black text-base mb-1">我是玩家：加入房間</h3>
+                <p class="text-xs text-neutral-500 mb-4">
+                  輸入主持人提供的 4 碼房號與姓名，在自己手機上查看身分卡與投票。
+                </p>
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                  <div>
+                    <label class="block text-xs font-bold mb-1">4 碼房號</label>
+                    <input id="inputJoinCode" type="text" value="${prefillRoom}" placeholder="如 A7K2" maxlength="4"
+                      class="w-full px-3 py-2 text-sm uppercase font-mono font-bold rounded-xl border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#6FB37A]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold mb-1">你的名字</label>
+                    <input id="inputPlayerName" type="text" placeholder="輸入暱稱" maxlength="10"
+                      class="w-full px-3 py-2 text-sm rounded-xl border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#6FB37A]" />
+                  </div>
+                </div>
+              </div>
+              <button id="btnJoinRoom" class="w-full py-2.5 rounded-xl bg-[#141414] text-white text-sm font-bold hover:bg-neutral-800 transition">
+                加入房間
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRoom() {
+      const room = appState.room;
+      const isSim = !isOnlineMode();
+      const activeView = isSim ? appState.simViewId : (appState.myRole === 'host' ? 'host' : appState.myPlayerId);
+      const isHostView = activeView === 'host';
+
+      const phaseLabels = {
+        lobby: '等待大廳',
+        night: `第 ${room.round} 夜 · 夜晚行動`,
+        day: `第 ${room.round} 天 · 白天討論`,
+        vote: `第 ${room.round} 天 · 投票放逐`,
+        ended: '遊戲結束'
+      };
+
+      const aliveWeibo = room.players.filter(p => p.alive && p.roleId && ROLE_MAP[p.roleId].faction === 'weibo').length;
+      const aliveChenxu = room.players.filter(p => p.alive && p.roleId && ROLE_MAP[p.roleId].faction === 'chenxu').length;
+
+      let simSwitcherHtml = '';
+      if (isSim) {
+        simSwitcherHtml = `
+          <div class="paper-card rounded-2xl p-3 mb-4 border-l-4 border-l-[#6FB37A]">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-black text-neutral-800">本機模擬視角切換（課堂投影示範用）</span>
+              <span class="text-[11px] text-neutral-500">點選即可切換主持人或任意玩家手機畫面</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-sim-view="host" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${isHostView ? 'bg-[#141414] text-white' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'}">
+                主持人總控台
+              </button>
+              ${room.players.map(p => {
+                const roleTag = p.roleId ? `·${ROLE_MAP[p.roleId].name}` : '';
+                const active = activeView === p.id;
+                return `
+                  <button data-sim-view="${p.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${active ? 'bg-[#6FB37A] text-[#141414]' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'} ${!p.alive ? 'opacity-50 line-through' : ''}">
+                    ${p.seat}號${roleTag}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="fade-in">
+          <!-- Room Status Header -->
+          <div class="paper-card rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="px-3 py-1.5 rounded-xl bg-[#141414] text-white font-mono font-black text-lg tracking-widest">
+                ${room.code}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-black">${phaseLabels[room.phase] || room.phase}</span>
+                  ${room.phase !== 'lobby' ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-neutral-100 font-bold text-neutral-600">存活：魏博 ${aliveWeibo} vs 陳許 ${aliveChenxu}</span>` : ''}
+                </div>
+                <p class="text-xs text-neutral-500">
+                  玩家人數：${room.players.length} / 9 ${isHostView ? '· 主持人視角' : '· 玩家手機視角'}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="btnCopyInvite" class="px-3 py-1.5 rounded-xl border border-black/15 bg-white text-xs font-bold hover:bg-neutral-50 transition">
+                複製房號／連結
+              </button>
+              <button id="btnLeaveRoom" class="px-3 py-1.5 rounded-xl border border-red-200 text-red-700 bg-red-50 text-xs font-bold hover:bg-red-100 transition">
+                離開房間
+              </button>
+            </div>
+          </div>
+
+          ${simSwitcherHtml}
+
+          <!-- Main View: Host or Player -->
+          ${isHostView ? renderHostView(room) : renderPlayerView(room, activeView)}
+        </div>
+      `;
+    }
+
+    function renderHostView(room) {
+      if (room.phase === 'lobby') {
+        return `
+          <div class="grid lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 paper-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-black text-base">等待玩家加入（${room.players.length} / 9）</h3>
+                <div class="flex gap-2">
+                  ${room.players.length < 9 ? `<button id="btnFillBots" class="px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-xs font-bold">補滿測試玩家</button>` : ''}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5 mb-5">
+                ${Array.from({ length: 9 }).map((_, idx) => {
+                  const p = room.players[idx];
+                  if (p) {
+                    return `
+                      <div class="rounded-xl border border-black/10 bg-[#F9F9F7] p-3 flex items-center justify-between">
+                        <div class="min-w-0">
+                          <div class="text-[11px] font-bold text-neutral-400">${p.seat} 號座</div>
+                          <div class="text-sm font-black truncate">${p.name}</div>
+                        </div>
+                        <button data-remove-player="${p.id}" class="text-neutral-400 hover:text-red-600 text-xs font-bold px-1" title="移除">✕</button>
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div class="rounded-xl border border-dashed border-black/15 p-3 text-center text-xs text-neutral-400">
+                      ${idx + 1} 號空位
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <button id="btnDealStart" ${room.players.length !== 9 ? 'disabled' : ''}
+                class="w-full py-3 rounded-xl font-black text-sm transition ${room.players.length === 9 ? 'bg-[#6FB37A] text-[#141414] hover:brightness-95' : 'bg-neutral-200 text-neutral-400 cursor-not-allowed'}">
+                ${room.players.length === 9 ? '隨機發放 9 張身分卡並開始第 1 夜' : `還差 ${9 - room.players.length} 位玩家即可開局`}
+              </button>
+            </div>
+
+            <div class="paper-card rounded-2xl p-5 space-y-3">
+              <h3 class="font-black text-sm">手動新增玩家</h3>
+              <p class="text-xs text-neutral-500">若台下同學沒連網路，主持人也可直接幫大家輸入名字。</p>
+              <div class="flex gap-2">
+                <input id="inputManualPlayer" type="text" placeholder="輸入玩家姓名" maxlength="10"
+                  class="flex-1 px-3 py-2 text-xs rounded-xl border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#6FB37A]" />
+                <button id="btnAddManualPlayer" class="px-3.5 py-2 rounded-xl bg-[#141414] text-white text-xs font-bold">新增</button>
+              </div>
+              <div class="pt-3 border-t border-black/10 text-xs text-neutral-600 space-y-1">
+                <p class="font-bold text-neutral-900">本局角色配置：</p>
+                <p>• 魏博方 (3)：田季安、精精兒、妙手空空兒</p>
+                <p>• 陳許方 (6)：劉昌裔、聶隱娘、女尼(女巫)、平民×3</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (room.phase === 'ended') {
+        const isWeibo = room.winner === 'weibo';
+        return `
+          <div class="space-y-4">
+            <div class="rounded-2xl p-6 text-center ${isWeibo ? 'bg-[#141414] text-white' : 'bg-[#6FB37A] text-[#141414]'} shadow-md">
+              <div class="text-xs font-bold uppercase tracking-widest opacity-80 mb-1">GAME OVER</div>
+              <h2 class="text-2xl sm:text-3xl font-black mb-2">${isWeibo ? '魏博方獲勝！' : '陳許方獲勝！'}</h2>
+              <p class="text-sm font-medium opacity-90 mb-5">${room.winReason}</p>
+              <button id="btnRestartLobby" class="px-5 py-2.5 rounded-xl bg-white text-[#141414] text-sm font-black hover:bg-neutral-100 transition">
+                回到大廳開新一局
+              </button>
+            </div>
+            ${renderGodBoard(room, true)}
+            ${renderLogs(room)}
+          </div>
+        `;
+      }
+
+      // Active game Host Console (night / day / vote)
+      let controlPanel = '';
+
+      if (room.phase === 'night') {
+        const curStepObj = NIGHT_STEPS.find(s => s.step === room.nightStep) || NIGHT_STEPS[0];
+        const na = room.nightActions;
+        const alivePlayers = room.players.filter(p => p.alive);
+
+        let stepActionHtml = '';
+        if (room.nightStep === 1) {
+          stepActionHtml = `
+            <p class="text-xs text-neutral-600 mb-3">主持人請魏博方（田季安、精精兒、妙手空空兒）睜眼，選擇今晚淘汰目標：</p>
+            <div class="grid grid-cols-3 gap-2 mb-4">
+              ${alivePlayers.map(p => `
+                <button data-host-kill="${p.id}" class="p-2.5 rounded-xl border text-left text-xs font-bold transition ${na.killTargetId === p.id ? 'bg-red-700 text-white border-red-700' : 'bg-white hover:bg-neutral-50 border-black/15'}">
+                  ${p.seat}號 ${p.name}
+                </button>
+              `).join('')}
+            </div>
+          `;
+        } else if (room.nightStep === 2) {
+          const kongPlayer = room.players.find(p => p.roleId === 'kong');
+          const canUse = kongPlayer && kongPlayer.alive && !room.abilities.kongUsed;
+          stepActionHtml = `
+            <p class="text-xs text-neutral-600 mb-3">主持人請妙手空空兒睜眼（${kongPlayer?.seat}號 ${kongPlayer?.name}，${kongPlayer?.alive ? (room.abilities.kongUsed ? '技能已用完' : '尚有一次避查') : '已出局'}）：</p>
+            <div class="flex flex-wrap gap-2 mb-4">
+              <button id="btnHostKongNo" class="px-4 py-2.5 rounded-xl border text-xs font-bold ${!na.kongShieldActive ? 'bg-[#141414] text-white border-[#141414]' : 'bg-white border-black/15'}">今晚不啟動避查</button>
+              <button id="btnHostKongYes" ${!canUse && !na.kongShieldActive ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl border text-xs font-bold ${na.kongShieldActive ? 'bg-[#6FB37A] text-[#141414] border-[#6FB37A]' : canUse ? 'bg-white border-black/15 hover:bg-neutral-50' : 'bg-neutral-100 text-neutral-400 cursor-not-allowed'}">啟動避查（消耗唯一一次）</button>
+            </div>
+          `;
+        } else if (room.nightStep === 3) {
+          const liuPlayer = room.players.find(p => p.roleId === 'liu');
+          stepActionHtml = `
+            <p class="text-xs text-neutral-600 mb-3">主持人請劉昌裔睜眼（${liuPlayer?.seat}號 ${liuPlayer?.name}，${liuPlayer?.alive ? '存活' : '已出局'}），選擇查驗對象：</p>
+            ${liuPlayer && liuPlayer.alive ? `
+              <div class="grid grid-cols-3 gap-2 mb-3">
+                ${alivePlayers.filter(p => p.id !== liuPlayer.id).map(p => `
+                  <button data-host-seer="${p.id}" class="p-2.5 rounded-xl border text-left text-xs font-bold transition ${na.seerTargetId === p.id ? 'bg-[#6FB37A] text-[#141414] border-[#6FB37A]' : 'bg-white hover:bg-neutral-50 border-black/15'}">
+                    ${p.seat}號 ${p.name}
+                  </button>
+                `).join('')}
+              </div>
+              ${na.seerTargetId ? `
+                <div class="p-3 rounded-xl bg-[#F7F6F2] border border-black/10 text-xs font-bold mb-4">
+                  查驗結果（請以手勢告知劉昌裔）：<span class="${na.seerResult === '魏博方' ? 'text-red-700' : 'text-[#2F6E3B]'} text-sm">${na.seerResult}</span>
+                </div>
+              ` : ''}
+            ` : `<p class="text-xs text-neutral-400 mb-4">劉昌裔已出局，假裝讀秒後進入下一步。</p>`}
+          `;
+        } else if (room.nightStep === 4) {
+          const niePlayer = room.players.find(p => p.roleId === 'nie');
+          stepActionHtml = `
+            <p class="text-xs text-neutral-600 mb-3">主持人請聶隱娘睜眼（${niePlayer?.seat}號 ${niePlayer?.name}，${niePlayer?.alive ? '存活' : '已出局'}），指定保護對象（不可連兩晚保同一人）：</p>
+            ${niePlayer && niePlayer.alive ? `
+              <div class="grid grid-cols-3 gap-2 mb-4">
+                ${alivePlayers.map(p => {
+                  const locked = room.abilities.lastGuardedId === p.id;
+                  return `
+                    <button data-host-guard="${p.id}" ${locked ? 'disabled' : ''} class="p-2.5 rounded-xl border text-left text-xs font-bold transition ${na.guardTargetId === p.id ? 'bg-[#6FB37A] text-[#141414] border-[#6FB37A]' : locked ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed' : 'bg-white hover:bg-neutral-50 border-black/15'}">
+                      ${p.seat}號 ${p.name} ${locked ? '(昨已保)' : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p class="text-xs text-neutral-400 mb-4">聶隱娘已出局，假裝讀秒後進入下一步。</p>`}
+          `;
+        } else if (room.nightStep === 5) {
+          const nunPlayer = room.players.find(p => p.roleId === 'nun');
+          const killTarget = room.players.find(p => p.id === na.killTargetId);
+          const canSave = nunPlayer && nunPlayer.alive && !room.abilities.nunAntidoteUsed && killTarget && killTarget.id !== nunPlayer.id;
+          const canPoison = nunPlayer && nunPlayer.alive && !room.abilities.nunPoisonUsed;
+
+          stepActionHtml = `
+            <p class="text-xs text-neutral-600 mb-2">主持人請女尼睜眼（${nunPlayer?.seat}號 ${nunPlayer?.name}，${nunPlayer?.alive ? '存活' : '已出局'}）：</p>
+            <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 font-bold mb-3">
+              今晚被魏博方鎖定對象：${killTarget ? `${killTarget.seat}號 ${killTarget.name}` : '（尚未選擇）'}
+              ${killTarget && nunPlayer && killTarget.id === nunPlayer.id ? '（女巫不可自救）' : ''}
+            </div>
+            ${nunPlayer && nunPlayer.alive ? `
+              <div class="flex flex-wrap gap-2 mb-3">
+                <button id="btnHostNunNone" class="px-3.5 py-2 rounded-xl border text-xs font-bold ${na.nunAction === 'none' ? 'bg-[#141414] text-white border-[#141414]' : 'bg-white border-black/15'}">不使用藥水</button>
+                <button id="btnHostNunSave" ${!canSave && na.nunAction !== 'save' ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl border text-xs font-bold ${na.nunAction === 'save' ? 'bg-[#6FB37A] text-[#141414] border-[#6FB37A]' : canSave ? 'bg-white border-black/15 hover:bg-neutral-50' : 'bg-neutral-100 text-neutral-400 cursor-not-allowed'}">
+                  使用解藥救人 ${room.abilities.nunAntidoteUsed && na.nunAction !== 'save' ? '(已用完)' : ''}
+                </button>
+                <button id="btnHostNunPoisonMode" ${!canPoison && na.nunAction !== 'poison' ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl border text-xs font-bold ${na.nunAction === 'poison' ? 'bg-purple-700 text-white border-purple-700' : canPoison ? 'bg-white border-black/15 hover:bg-neutral-50' : 'bg-neutral-100 text-neutral-400 cursor-not-allowed'}">
+                  使用毒藥淘汰 ${room.abilities.nunPoisonUsed && na.nunAction !== 'poison' ? '(已用完)' : ''}
+                </button>
+              </div>
+              ${na.nunAction === 'poison' ? `
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                  ${alivePlayers.filter(p => p.id !== nunPlayer.id).map(p => `
+                    <button data-host-poison="${p.id}" class="p-2 rounded-xl border text-left text-xs font-bold ${na.nunPoisonTargetId === p.id ? 'bg-purple-700 text-white border-purple-700' : 'bg-white border-black/15 hover:bg-neutral-50'}">
+                      毒殺 ${p.seat}號 ${p.name}
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            ` : `<p class="text-xs text-neutral-400 mb-4">女尼已出局，假裝讀秒後即可結算天亮。</p>`}
+          `;
+        }
+
+        controlPanel = `
+          <div class="paper-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[11px] font-bold text-[#2F6E3B] uppercase">夜晚主持口令 ${room.nightStep} / 5</span>
+                <h3 class="text-lg font-black">${curStepObj.title}</h3>
+              </div>
+              <div class="flex gap-1">
+                ${[1,2,3,4,5].map(n => `<span class="w-6 h-1.5 rounded-full ${n <= room.nightStep ? 'bg-[#6FB37A]' : 'bg-neutral-200'}"></span>`).join('')}
+              </div>
+            </div>
+            ${stepActionHtml}
+            <div class="flex items-center justify-between pt-3 border-t border-black/10">
+              <button id="btnNightPrev" ${room.nightStep === 1 ? 'disabled' : ''} class="px-4 py-2 rounded-xl border border-black/15 text-xs font-bold ${room.nightStep === 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-neutral-50'}">上一步</button>
+              ${room.nightStep < 5
+                ? `<button id="btnNightNext" class="px-5 py-2 rounded-xl bg-[#141414] text-white text-xs font-bold hover:bg-neutral-800">下一步 →</button>`
+                : `<button id="btnResolveNight" class="px-5 py-2.5 rounded-xl bg-[#6FB37A] text-[#141414] text-xs font-black hover:brightness-95">天亮！自動結算夜晚結果</button>`
+              }
+            </div>
+          </div>
+        `;
+      } else if (room.phase === 'day') {
+        controlPanel = `
+          <div class="paper-card rounded-2xl p-5 space-y-4">
+            <div class="p-4 rounded-xl bg-[#141414] text-white">
+              <div class="text-[11px] font-bold text-[#6FB37A] mb-1">昨夜結果公告</div>
+              <div class="text-base font-black">${room.lastNightSummary}</div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#F7F6F2] border border-black/10">
+              <div>
+                <div class="text-xs font-bold text-neutral-500">白天討論計時器</div>
+                <div id="timerDisplay" class="text-3xl font-mono font-black tracking-wider">${formatSec(appState.dayTimerSec)}</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btnTimerToggle" class="px-4 py-2 rounded-xl bg-[#141414] text-white text-xs font-bold">
+                  ${appState.dayTimerRunning ? '暫停' : '開始計時'}
+                </button>
+                <button data-set-timer="180" class="px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-bold">3 分鐘</button>
+                <button data-set-timer="60" class="px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-bold">1 分鐘</button>
+                <button data-set-timer="30" class="px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-bold">30 秒</button>
+              </div>
+            </div>
+
+            <button id="btnStartVote" class="w-full py-3 rounded-xl bg-[#6FB37A] text-[#141414] text-sm font-black hover:brightness-95 transition">
+              結束發言，進入白天投票階段 →
+            </button>
+          </div>
+        `;
+      } else if (room.phase === 'vote') {
+        const alivePlayers = room.players.filter(p => p.alive);
+        const candidates = room.tieCandidates && room.tieCandidates.length > 0
+          ? alivePlayers.filter(p => room.tieCandidates.includes(p.id))
+          : alivePlayers;
+
+        const tally = {};
+        Object.values(room.votes || {}).forEach(tid => {
+          if (tid && tid !== 'skip') tally[tid] = (tally[tid] || 0) + 1;
+        });
+
+        controlPanel = `
+          <div class="paper-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-lg font-black">${room.tieCandidates && room.tieCandidates.length ? '平票重投階段' : '白天投票放逐'}</h3>
+                <p class="text-xs text-neutral-500">玩家可在各自手機投票，主持人也可直接點下方紀錄票數（目前已有 ${Object.keys(room.votes || {}).length} / ${alivePlayers.length} 人投票）。</p>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-2.5">
+              ${candidates.map(c => `
+                <div class="rounded-xl border border-black/15 p-3 bg-white flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-black">${c.seat}號 ${c.name}</div>
+                    <div class="text-[11px] text-neutral-500">目前得票：<strong>${tally[c.id] || 0}</strong> 票</div>
+                  </div>
+                  <button data-host-add-vote="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 hover:bg-[#6FB37A]/30 text-xs font-bold">+1 票</button>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-black/10">
+              <button id="btnResetVotes" class="px-4 py-2.5 rounded-xl border border-black/15 text-xs font-bold hover:bg-neutral-50">清空票數</button>
+              <button id="btnResolveVote" class="flex-1 py-2.5 rounded-xl bg-[#141414] text-white text-xs font-black hover:bg-neutral-800">
+                結算投票結果
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          ${controlPanel}
+          ${renderGodBoard(room, false)}
+          ${renderLogs(room)}
+        </div>
+      `;
+    }
+
+    function renderGodBoard(room, showAllBadge) {
+      return `
+        <div class="paper-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-black text-sm">主持人上帝視角總覽（勿讓玩家看到）</h3>
+            <span class="text-[11px] text-neutral-500">
+              空空兒避查：${room.abilities.kongUsed ? '已用' : '可用'} ｜ 女尼解藥：${room.abilities.nunAntidoteUsed ? '已用' : '可用'} ｜ 毒藥：${room.abilities.nunPoisonUsed ? '已用' : '可用'}
+            </span>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-3 gap-2">
+            ${room.players.map(p => {
+              const role = p.roleId ? ROLE_MAP[p.roleId] : null;
+              const isWeibo = role && role.faction === 'weibo';
+              return `
+                <div class="rounded-xl border p-2.5 ${!p.alive ? 'bg-neutral-100 opacity-60 border-neutral-200' : 'bg-white border-black/10'}">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-black">${p.seat}號 ${p.name}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${p.alive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-100 text-red-700'}">${p.alive ? '存活' : '出局'}</span>
+                  </div>
+                  ${role ? `
+                    <div class="text-xs font-bold ${isWeibo ? 'text-red-700' : 'text-[#2F6E3B]'}">${role.name}（${role.werewolf}）</div>
+                  ` : `<div class="text-xs text-neutral-400">尚未發牌</div>`}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlayerView(room, playerId) {
+      const me = room.players.find(p => p.id === playerId);
+      if (!me) {
+        return `<div class="paper-card rounded-2xl p-6 text-center text-sm text-neutral-500">找不到玩家資料，請重新加入房間。</div>`;
+      }
+      const role = me.roleId ? ROLE_MAP[me.roleId] : null;
+
+      if (room.phase === 'lobby') {
+        return `
+          <div class="paper-card rounded-2xl p-6 text-center space-y-3 max-w-md mx-auto">
+            <div class="w-12 h-12 rounded-2xl bg-[#6FB37A]/25 text-[#2F6E3B] flex items-center justify-center font-black text-lg mx-auto">${me.seat}</div>
+            <h3 class="text-lg font-black">${me.name}，你已就座！</h3>
+            <p class="text-xs text-neutral-500">目前大廳人數：${room.players.length} / 9，請等待主持人開始發牌。</p>
+          </div>
+        `;
+      }
+
+      const isWeibo = role && role.faction === 'weibo';
+      const teammates = isWeibo ? room.players.filter(p => p.roleId && ROLE_MAP[p.roleId].faction === 'weibo' && p.id !== me.id) : [];
+
+      let actionCard = '';
+      if (room.phase === 'ended') {
+        actionCard = `
+          <div class="rounded-2xl p-5 text-center ${room.winner === 'weibo' ? 'bg-[#141414] text-white' : 'bg-[#6FB37A] text-[#141414]'}">
+            <div class="text-xl font-black mb-1">${room.winner === 'weibo' ? '魏博方獲勝！' : '陳許方獲勝！'}</div>
+            <p class="text-xs opacity-90">${room.winReason}</p>
+          </div>
+        `;
+      } else if (!me.alive) {
+        actionCard = `
+          <div class="paper-card rounded-2xl p-5 text-center bg-neutral-100">
+            <div class="text-sm font-black text-neutral-700">你已出局</div>
+            <p class="text-xs text-neutral-500 mt-1">請保持安靜，全程不可翻開身分卡給其他玩家看。</p>
+          </div>
+        `;
+      } else if (room.phase === 'night') {
+        const curStep = NIGHT_STEPS.find(s => s.step === room.nightStep);
+        const isMyTurn = curStep && curStep.roleIds.includes(me.roleId);
+        if (!isMyTurn) {
+          actionCard = `
+            <div class="paper-card rounded-2xl p-5 text-center">
+              <div class="text-sm font-black mb-1">第 ${room.round} 夜進行中</div>
+              <p class="text-xs text-neutral-500">現在不是你的行動順序，請聽從主持人指示保持閉眼。</p>
+            </div>
+          `;
+        } else {
+          // Active player turn during night!
+          const alivePlayers = room.players.filter(p => p.alive);
+          const na = room.nightActions;
+          if (room.nightStep === 1) {
+            actionCard = `
+              <div class="paper-card rounded-2xl p-5 border-2 border-red-600">
+                <div class="text-xs font-bold text-red-700 mb-1">魏博方夜晚行動</div>
+                <h4 class="font-black text-sm mb-2">請選擇今晚要淘汰的目標</h4>
+                <p class="text-xs text-neutral-500 mb-3">你的魏博隊友：${teammates.map(t => `${t.seat}號 ${t.name}(${ROLE_MAP[t.roleId].name})`).join('、')}</p>
+                <div class="grid grid-cols-3 gap-2">
+                  ${alivePlayers.map(p => `
+                    <button data-player-kill="${p.id}" class="p-2 rounded-xl border text-xs font-bold ${na.killTargetId === p.id ? 'bg-red-700 text-white border-red-700' : 'bg-white border-black/15'}">${p.seat}號 ${p.name}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          } else if (room.nightStep === 2 && me.roleId === 'kong') {
+            actionCard = `
+              <div class="paper-card rounded-2xl p-5 border-2 border-[#141414]">
+                <h4 class="font-black text-sm mb-2">妙手空空兒：是否啟動避查？</h4>
+                <p class="text-xs text-neutral-500 mb-3">${room.abilities.kongUsed && !na.kongShieldActive ? '你的避查技能已用完。' : '啟動後若今晚被劉昌裔查驗，將回報「陳許方」（全場限一次）。'}</p>
+                <div class="flex gap-2">
+                  <button id="btnPlayerKongNo" class="flex-1 py-2 rounded-xl border text-xs font-bold ${!na.kongShieldActive ? 'bg-[#141414] text-white' : 'bg-white'}">不啟動</button>
+                  <button id="btnPlayerKongYes" ${room.abilities.kongUsed && !na.kongShieldActive ? 'disabled' : ''} class="flex-1 py-2 rounded-xl border text-xs font-bold ${na.kongShieldActive ? 'bg-[#6FB37A] text-[#141414]' : 'bg-white'}">啟動避查</button>
+                </div>
+              </div>
+            `;
+          } else if (room.nightStep === 3 && me.roleId === 'liu') {
+            actionCard = `
+              <div class="paper-card rounded-2xl p-5 border-2 border-[#6FB37A]">
+                <h4 class="font-black text-sm mb-2">劉昌裔：請選擇查驗對象</h4>
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                  ${alivePlayers.filter(p => p.id !== me.id).map(p => `
+                    <button data-player-seer="${p.id}" class="p-2 rounded-xl border text-xs font-bold ${na.seerTargetId === p.id ? 'bg-[#6FB37A] text-[#141414]' : 'bg-white border-black/15'}">${p.seat}號 ${p.name}</button>
+                  `).join('')}
+                </div>
+                ${na.seerTargetId ? `<div class="p-3 rounded-xl bg-[#F7F6F2] text-xs font-black">查驗結果：${na.seerResult}</div>` : ''}
+              </div>
+            `;
+          } else if (room.nightStep === 4 && me.roleId === 'nie') {
+            actionCard = `
+              <div class="paper-card rounded-2xl p-5 border-2 border-[#6FB37A]">
+                <h4 class="font-black text-sm mb-2">聶隱娘：請選擇今晚保護的對象</h4>
+                <div class="grid grid-cols-3 gap-2">
+                  ${alivePlayers.map(p => {
+                    const locked = room.abilities.lastGuardedId === p.id;
+                    return `<button data-player-guard="${p.id}" ${locked ? 'disabled' : ''} class="p-2 rounded-xl border text-xs font-bold ${na.guardTargetId === p.id ? 'bg-[#6FB37A] text-[#141414]' : locked ? 'bg-neutral-100 text-neutral-400' : 'bg-white border-black/15'}">${p.seat}號 ${p.name}${locked ? '(昨已保)' : ''}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          } else if (room.nightStep === 5 && me.roleId === 'nun') {
+            const killTarget = room.players.find(p => p.id === na.killTargetId);
+            const canSave = !room.abilities.nunAntidoteUsed && killTarget && killTarget.id !== me.id;
+            const canPoison = !room.abilities.nunPoisonUsed;
+            actionCard = `
+              <div class="paper-card rounded-2xl p-5 border-2 border-purple-600 space-y-3">
+                <h4 class="font-black text-sm">女尼（女巫）：決定是否用藥</h4>
+                <div class="p-2.5 rounded-xl bg-red-50 text-xs font-bold text-red-800">
+                  今晚被淘汰對象：${killTarget ? `${killTarget.seat}號 ${killTarget.name}` : '無'} ${killTarget && killTarget.id === me.id ? '（不可自救）' : ''}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btnPlayerNunNone" class="px-3 py-2 rounded-xl border text-xs font-bold ${na.nunAction === 'none' ? 'bg-[#141414] text-white' : 'bg-white'}">不用藥</button>
+                  <button id="btnPlayerNunSave" ${!canSave && na.nunAction !== 'save' ? 'disabled' : ''} class="px-3 py-2 rounded-xl border text-xs font-bold ${na.nunAction === 'save' ? 'bg-[#6FB37A] text-[#141414]' : canSave ? 'bg-white' : 'bg-neutral-100 text-neutral-400'}">解藥救人</button>
+                  <button id="btnPlayerNunPoisonMode" ${!canPoison && na.nunAction !== 'poison' ? 'disabled' : ''} class="px-3 py-2 rounded-xl border text-xs font-bold ${na.nunAction === 'poison' ? 'bg-purple-700 text-white' : canPoison ? 'bg-white' : 'bg-neutral-100 text-neutral-400'}">毒藥淘汰</button>
+                </div>
+                ${na.nunAction === 'poison' ? `
+                  <div class="grid grid-cols-3 gap-2">
+                    ${alivePlayers.filter(p => p.id !== me.id).map(p => `
+                      <button data-player-poison="${p.id}" class="p-2 rounded-xl border text-xs font-bold ${na.nunPoisonTargetId === p.id ? 'bg-purple-700 text-white' : 'bg-white'}">${p.seat}號 ${p.name}</button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }
+        }
+      } else if (room.phase === 'day') {
+        actionCard = `
+          <div class="paper-card rounded-2xl p-5">
+            <div class="text-xs font-bold text-[#2F6E3B] mb-1">白天討論中</div>
+            <p class="text-sm font-black mb-1">${room.lastNightSummary}</p>
+            <p class="text-xs text-neutral-500">請輪流發言推理，等待主持人開啟投票。</p>
+          </div>
+        `;
+      } else if (room.phase === 'vote') {
+        const alivePlayers = room.players.filter(p => p.alive);
+        const candidates = room.tieCandidates && room.tieCandidates.length > 0
+          ? alivePlayers.filter(p => room.tieCandidates.includes(p.id))
+          : alivePlayers;
+        const myVote = (room.votes || {})[me.id];
+        actionCard = `
+          <div class="paper-card rounded-2xl p-5">
+            <h4 class="font-black text-sm mb-2">${room.tieCandidates && room.tieCandidates.length ? '平票重投：請投給想放逐的人' : '白天投票：請選出你懷疑的魏博方'}</h4>
+            <div class="grid grid-cols-3 gap-2 mb-3">
+              ${candidates.map(c => `
+                <button data-player-vote="${c.id}" class="p-2.5 rounded-xl border text-xs font-bold transition ${myVote === c.id ? 'bg-[#141414] text-white border-[#141414]' : 'bg-white border-black/15 hover:bg-neutral-50'}">
+                  ${c.seat}號 ${c.name}
+                </button>
+              `).join('')}
+            </div>
+            <button data-player-vote="skip" class="w-full py-2 rounded-xl border text-xs font-bold ${myVote === 'skip' ? 'bg-neutral-700 text-white' : 'bg-white border-black/15'}">棄票</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-md mx-auto space-y-4">
+          <!-- Secret Role Card -->
+          <div id="roleCardBox" class="paper-card rounded-2xl overflow-hidden role-card-flip cursor-pointer select-none">
+            <div class="${appState.hideRoleCard ? 'bg-neutral-800 text-white' : isWeibo ? 'bg-[#141414] text-white' : 'bg-[#6FB37A] text-[#141414]'} px-4 py-2.5 flex items-center justify-between text-xs font-black">
+              <span>${appState.hideRoleCard ? '身分卡已隱藏（點擊翻看）' : `${role.factionLabel} · ${role.tag}`}</span>
+              <span>${me.seat}號 ${me.name}</span>
+            </div>
+            <div class="p-5 text-center">
+              ${appState.hideRoleCard ? `
+                <div class="py-6">
+                  <div class="text-2xl font-black text-neutral-300 mb-1">點擊查看我的角色</div>
+                  <div class="text-xs text-neutral-400">防偷看模式：確認四周沒人再點開</div>
+                </div>
+              ` : `
+                <div class="text-2xl font-black mb-1">${role.name}</div>
+                <div class="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-xs font-bold text-neutral-700 mb-3">對應狼人殺：${role.werewolf}</div>
+                <p class="text-xs font-bold text-neutral-800 mb-2">${role.short}</p>
+                <p class="text-[11px] text-neutral-500 leading-relaxed">${role.story}</p>
+                ${isWeibo ? `<div class="mt-3 pt-2.5 border-t border-black/10 text-xs font-bold text-red-700">魏博隊友：${teammates.map(t => `${t.seat}號 ${t.name}`).join('、')}</div>` : ''}
+              `}
+            </div>
+          </div>
+
+          ${actionCard}
+        </div>
+      `;
+    }
+
+    function renderLogs(room) {
+      return `
+        <div class="paper-card rounded-2xl p-4">
+          <h4 class="font-black text-xs text-neutral-500 mb-2">對局紀錄</h4>
+          <div class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-neutral-700">
+            ${(room.logs || []).map(l => `<div class="py-1 border-b border-black/5 last:border-0">${l}</div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. EVENT BINDING
+    // =========================================================================
+    function bindHomeEvents() {
+      document.getElementById('btnQuickDemo')?.addEventListener('click', async () => {
+        const code = genRoomCode();
+        const room = createInitialRoom(code, '主持人', true);
+        appState.roomCode = code;
+        appState.myRole = 'host';
+        appState.simViewId = 'host';
+        appState.screen = 'room';
+        appState.hideRoleCard = false;
+        await saveRoom(room);
+        await dealRolesAndStart();
+      });
+
+      document.getElementById('btnOpenFirebaseFromHome')?.addEventListener('click', () => {
+        openFirebaseModal();
+      });
+
+      document.getElementById('btnCreateRoom')?.addEventListener('click', async () => {
+        const hostName = document.getElementById('inputHostName').value.trim() || '主持人';
+        const code = genRoomCode();
+        const room = createInitialRoom(code, hostName, false);
+        appState.roomCode = code;
+        appState.myRole = 'host';
+        appState.simViewId = 'host';
+        appState.screen = 'room';
+        await saveRoom(room);
+        startPolling();
+        showToast(`房間 ${code} 已建立！`, 'success');
+      });
+
+      document.getElementById('btnJoinRoom')?.addEventListener('click', async () => {
+        const code = document.getElementById('inputJoinCode').value.trim().toUpperCase();
+        const name = document.getElementById('inputPlayerName').value.trim();
+        if (code.length !== 4) { showToast('請輸入 4 碼房號', 'error'); return; }
+        if (!name) { showToast('請輸入你的名字', 'error'); return; }
+        if (!isOnlineMode()) {
+          showToast('請先點右上角「多人連線設定」填入 Firebase 網址，或直接按上方「一鍵啟動 9 人模擬房」試玩！', 'error');
+          return;
+        }
+        const room = await fetchRoom(code);
+        if (!room) { showToast(`找不到房間 ${code}，請確認房號`, 'error'); return; }
+        if (room.phase !== 'lobby') { showToast('該房間已開始遊戲，無法中途加入', 'error'); return; }
+        if ((room.players || []).length >= 9) { showToast('房間人數已滿（9/9）', 'error'); return; }
+
+        const seat = (room.players || []).length + 1;
+        const pid = 'p' + Date.now().toString(36);
+        room.players = room.players || [];
+        room.players.push({ id: pid, seat, name, roleId: null, alive: true });
+        room.logs = room.logs || [];
+        room.logs.unshift(`${seat}號 ${name} 加入了房間。`);
+
+        appState.roomCode = code;
+        appState.myRole = 'player';
+        appState.myPlayerId = pid;
+        appState.hideRoleCard = true;
+        appState.screen = 'room';
+        await saveRoom(room);
+        startPolling();
+        showToast(`成功加入房間 ${code}！`, 'success');
+      });
+    }
+
+    function bindRoomEvents() {
+      const room = appState.room;
+      if (!room) return;
+
+      // Top room buttons
+      document.getElementById('btnCopyInvite')?.addEventListener('click', () => {
+        if (isOnlineMode()) {
+          const base = window.location.href.split('?')[0];
+          const link = `${base}?db=${encodeURIComponent(firebaseUrl)}&room=${room.code}`;
+          copyText(link);
+        } else {
+          copyText(`房間代碼：${room.code}`);
+        }
+      });
+
+      document.getElementById('btnLeaveRoom')?.addEventListener('click', () => {
+        stopPolling();
+        pauseDayTimer();
+        appState.screen = 'home';
+        appState.room = null;
+        render();
+      });
+
+      // Simulator view switcher
+      document.querySelectorAll('[data-sim-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.simViewId = btn.dataset.simView;
+          appState.hideRoleCard = false;
+          render();
+        });
+      });
+
+      // Role card flip
+      document.getElementById('roleCardBox')?.addEventListener('click', () => {
+        appState.hideRoleCard = !appState.hideRoleCard;
+        render();
+      });
+
+      // Lobby actions
+      document.getElementById('btnFillBots')?.addEventListener('click', async () => {
+        const next = structuredClone(room);
+        const names = ['小明', '阿傑', '怡君', '冠宇', '雅婷', '志豪', '佩珊', '宇軒', '詩涵'];
+        while (next.players.length < 9) {
+          const seat = next.players.length + 1;
+          next.players.push({ id: `p${seat}_${Date.now()}`, seat, name: names[seat - 1] || `玩家${seat}`, roleId: null, alive: true });
+        }
+        await saveRoom(next);
+      });
+
+      document.getElementById('btnAddManualPlayer')?.addEventListener('click', async () => {
+        const inp = document.getElementById('inputManualPlayer');
+        const name = inp.value.trim();
+        if (!name || room.players.length >= 9) return;
+        const next = structuredClone(room);
+        const seat = next.players.length + 1;
+        next.players.push({ id: `p${seat}_${Date.now()}`, seat, name, roleId: null, alive: true });
+        await saveRoom(next);
+      });
+
+      document.querySelectorAll('[data-remove-player]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const next = structuredClone(room);
+          next.players = next.players.filter(p => p.id !== btn.dataset.removePlayer);
+          next.players.forEach((p, idx) => p.seat = idx + 1);
+          await saveRoom(next);
+        });
+      });
+
+      document.getElementById('btnDealStart')?.addEventListener('click', dealRolesAndStart);
+      document.getElementById('btnRestartLobby')?.addEventListener('click', async () => {
+        const next = structuredClone(room);
+        next.phase = 'lobby';
+        next.round = 0;
+        next.players.forEach(p => { p.roleId = null; p.alive = true; });
+        await saveRoom(next);
+      });
+
+      // Night Step Actions (shared by Host & Player buttons)
+      const setKill = async (pid) => {
+        const next = structuredClone(room);
+        next.nightActions.killTargetId = pid;
+        await saveRoom(next);
+      };
+      document.querySelectorAll('[data-host-kill], [data-player-kill]').forEach(btn => {
+        btn.addEventListener('click', () => setKill(btn.dataset.hostKill || btn.dataset.playerKill));
+      });
+
+      const setKong = async (active) => {
+        const next = structuredClone(room);
+        next.nightActions.kongShieldActive = active;
+        if (active) next.abilities.kongUsed = true;
+        else next.abilities.kongUsed = false; // Allow toggling within same step before moving on
+        await saveRoom(next);
+      };
+      document.getElementById('btnHostKongNo')?.addEventListener('click', () => setKong(false));
+      document.getElementById('btnHostKongYes')?.addEventListener('click', () => setKong(true));
+      document.getElementById('btnPlayerKongNo')?.addEventListener('click', () => setKong(false));
+      document.getElementById('btnPlayerKongYes')?.addEventListener('click', () => setKong(true));
+
+      const setSeer = async (pid) => {
+        const next = structuredClone(room);
+        const target = next.players.find(p => p.id === pid);
+        const role = ROLE_MAP[target.roleId];
+        let result = role.faction === 'weibo' ? '魏博方' : '陳許方';
+        if (target.roleId === 'kong' && next.nightActions.kongShieldActive) {
+          result = '陳許方';
+        }
+        next.nightActions.seerTargetId = pid;
+        next.nightActions.seerResult = result;
+        await saveRoom(next);
+      };
+      document.querySelectorAll('[data-host-seer], [data-player-seer]').forEach(btn => {
+        btn.addEventListener('click', () => setSeer(btn.dataset.hostSeer || btn.dataset.playerSeer));
+      });
+
+      const setGuard = async (pid) => {
+        const next = structuredClone(room);
+        next.nightActions.guardTargetId = pid;
+        await saveRoom(next);
+      };
+      document.querySelectorAll('[data-host-guard], [data-player-guard]').forEach(btn => {
+        btn.addEventListener('click', () => setGuard(btn.dataset.hostGuard || btn.dataset.playerGuard));
+      });
+
+      const setNunMode = async (mode) => {
+        const next = structuredClone(room);
+        // Restore flags if toggling within step 5
+        if (next.nightActions.nunAction === 'save') next.abilities.nunAntidoteUsed = false;
+        if (next.nightActions.nunAction === 'poison') next.abilities.nunPoisonUsed = false;
+
+        next.nightActions.nunAction = mode;
+        next.nightActions.nunPoisonTargetId = null;
+        if (mode === 'save') next.abilities.nunAntidoteUsed = true;
+        if (mode === 'poison') next.abilities.nunPoisonUsed = true;
+        await saveRoom(next);
+      };
+      document.getElementById('btnHostNunNone')?.addEventListener('click', () => setNunMode('none'));
+      document.getElementById('btnHostNunSave')?.addEventListener('click', () => setNunMode('save'));
+      document.getElementById('btnHostNunPoisonMode')?.addEventListener('click', () => setNunMode('poison'));
+      document.getElementById('btnPlayerNunNone')?.addEventListener('click', () => setNunMode('none'));
+      document.getElementById('btnPlayerNunSave')?.addEventListener('click', () => setNunMode('save'));
+      document.getElementById('btnPlayerNunPoisonMode')?.addEventListener('click', () => setNunMode('poison'));
+
+      document.querySelectorAll('[data-host-poison], [data-player-poison]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const next = structuredClone(room);
+          next.nightActions.nunPoisonTargetId = btn.dataset.hostPoison || btn.dataset.playerPoison;
+          await saveRoom(next);
+        });
+      });
+
+      // Night Step Nav
+      document.getElementById('btnNightPrev')?.addEventListener('click', async () => {
+        if (room.nightStep <= 1) return;
+        const next = structuredClone(room);
+        next.nightStep -= 1;
+        await saveRoom(next);
+      });
+      document.getElementById('btnNightNext')?.addEventListener('click', async () => {
+        const next = structuredClone(room);
+        next.nightStep += 1;
+        await saveRoom(next);
+      });
+      document.getElementById('btnResolveNight')?.addEventListener('click', resolveNight);
+
+      // Day Timer & Start Vote
+      document.getElementById('btnTimerToggle')?.addEventListener('click', () => {
+        if (appState.dayTimerRunning) pauseDayTimer();
+        else startDayTimer();
+      });
+      document.querySelectorAll('[data-set-timer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pauseDayTimer();
+          appState.dayTimerSec = Number(btn.dataset.setTimer);
+          render();
+        });
+      });
+      document.getElementById('btnStartVote')?.addEventListener('click', async () => {
+        pauseDayTimer();
+        const next = structuredClone(room);
+        next.phase = 'vote';
+        next.votes = {};
+        await saveRoom(next);
+      });
+
+      // Voting actions
+      document.querySelectorAll('[data-host-add-vote]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const next = structuredClone(room);
+          next.votes = next.votes || {};
+          next.votes['host_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)] = btn.dataset.hostAddVote;
+          await saveRoom(next);
+        });
+      });
+      document.querySelectorAll('[data-player-vote]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const voterId = isOnlineMode() ? appState.myPlayerId : appState.simViewId;
+          const next = structuredClone(room);
+          next.votes = next.votes || {};
+          next.votes[voterId] = btn.dataset.playerVote;
+          await saveRoom(next);
+          showToast('已送出投票！', 'success');
+        });
+      });
+      document.getElementById('btnResetVotes')?.addEventListener('click', async () => {
+        const next = structuredClone(room);
+        next.votes = {};
+        await saveRoom(next);
+      });
+      document.getElementById('btnResolveVote')?.addEventListener('click', resolveVoting);
+    }
+
+    // =========================================================================
+    // 9. MODALS
+    // =========================================================================
+    function openFirebaseModal() {
+      document.getElementById('inputFirebaseUrl').value = firebaseUrl;
+      const m = document.getElementById('firebaseModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeFirebaseModal() {
+      const m = document.getElementById('firebaseModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('btnFirebaseModal').addEventListener('click', openFirebaseModal);
+    document.getElementById('closeFirebaseModal').addEventListener('click', closeFirebaseModal);
+    document.getElementById('btnSaveFirebase').addEventListener('click', () => {
+      const val = document.getElementById('inputFirebaseUrl').value.trim().replace(/\/+$/, '');
+      if (!val || !val.startsWith('https://')) {
+        showToast('請輸入正確的 https:// 開頭 Firebase Realtime Database 網址', 'error');
+        return;
+      }
+      firebaseUrl = val;
+      try { localStorage.setItem('ny_firebase_url', firebaseUrl); localStorage.setItem('ny_mode', 'online'); } catch (e) {}
+      closeFirebaseModal();
+      showToast('已啟用 Firebase 多人連線模式！', 'success');
+      render();
+    });
+    document.getElementById('btnUseLocalMode').addEventListener('click', () => {
+      firebaseUrl = '';
+      try { localStorage.setItem('ny_mode', 'local'); } catch (e) {}
+      stopPolling();
+      closeFirebaseModal();
+      showToast('已切換回本機模擬模式');
+      render();
+    });
+
+    document.getElementById('btnRulesModal').addEventListener('click', () => {
+      const m = document.getElementById('rulesModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('closeRulesModal').addEventListener('click', () => {
+      const m = document.getElementById('rulesModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
