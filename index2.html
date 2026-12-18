@@ -206,21 +206,8 @@
     // 2. APP STATE & PERSISTENCE (Local Simulator + Firebase REST Sync)
     // =========================================================================
     const DEFAULT_FIREBASE_URL = 'https://project-4608523012329930221-default-rtdb.asia-southeast1.firebasedatabase.app';
-    let firebaseUrl = DEFAULT_FIREBASE_URL;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const urlDb = params.get('db');
-      const savedMode = localStorage.getItem('ny_mode');
-      if (urlDb) {
-        firebaseUrl = urlDb.replace(/\/+$/, '');
-        localStorage.setItem('ny_firebase_url', firebaseUrl);
-        localStorage.setItem('ny_mode', 'online');
-      } else if (savedMode === 'local') {
-        firebaseUrl = '';
-      } else {
-        firebaseUrl = (localStorage.getItem('ny_firebase_url') || DEFAULT_FIREBASE_URL).replace(/\/+$/, '');
-      }
-    } catch (e) {}
+let firebaseUrl = DEFAULT_FIREBASE_URL;
+
 
     let appState = {
       screen: 'home', // 'home' | 'room'
